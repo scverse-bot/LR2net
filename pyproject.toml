@@ -4,12 +4,10 @@ requires = [ "hatchling" ]
 
 [project]
 name = "cell2net"
-version = "0.0.6-dev0"
-license = { file = "LICENSE" }
-
-description = "Inferring multi-scale gene regulatory networks"
+version = "0.0.1"
+description = "cell2net"
 readme = "README.md"
-
+license = { file = "LICENSE" }
 maintainers = [
   { name = "Zhijian Li", email = "lzj1769@gmail.com" },
 ]
@@ -22,82 +20,72 @@ classifiers = [
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
-  "Topic :: Scientific/Engineering :: Bio-Informatics",
-  "Operating System :: POSIX",
-  "Operating System :: Unix",
-  "Operating System :: MacOS",
+  "Programming Language :: Python :: 3.13",
 ]
-
 dependencies = [
-  "torch>=2.2.2",
-  "mudata>=0.3.1",
-  "anndata>=0.10.9",
-  "pandas>=2.2.3",
-  "scanpy>=1.10.3",
-  "pyfaidx>=0.8.1.2",
-  "pyranges>=0.1.2",
-  "muon==0.1.6",
-  "session-info",
-  "pyjaspar==3.0.0",
-  "pysam>=0.22.1",
-  "numpy>=2.0.0",
-  "captum",
-  "polars",
-  "matplotlib>=3.10.0",
-  "MOODS-python",
-  "pyBigWig",
-  "pooch",
-  "vcfpy"
+  "anndata",
+  # for debug logging (referenced from the issue template)
+  "session-info2",
 ]
-
-# Optional dependencies
-[project.optional-dependencies]
-plot = [
-  "PyComplexHeatmap",
-]
-dev = [
+optional-dependencies.dev = [
   "pre-commit",
   "twine>=4.0.2",
 ]
-doc = [
+optional-dependencies.doc = [
   "docutils>=0.8,!=0.18.*,!=0.19.*",
   "ipykernel",
   "ipython",
   "myst-nb>=1.1",
-  # Until pybtex >0.23.0 releases: https://bitbucket.org/pybtex-devs/pybtex/issues/169/
+  "pandas",
+  # Until pybtex >0.24.0 releases: https://bitbucket.org/pybtex-devs/pybtex/issues/169/
   "setuptools",
-  "sphinx>=4",
+  "sphinx>=8.1",
   "sphinx-autodoc-typehints",
   "sphinx-book-theme>=1",
   "sphinx-copybutton",
   "sphinx-tabs",
   "sphinxcontrib-bibtex>=1",
-  "sphinxext-opengraph"
+  "sphinxext-opengraph",
 ]
-test = [
-  "coverage",
+optional-dependencies.test = [
+  "coverage>=7.10",
   "pytest",
+  "pytest-cov",     # For VS Code’s coverage functionality
 ]
-
 # https://docs.pypi.org/project_metadata/#project-urls
-[project.urls]
-Homepage = "https://pinellolab.github.io/cell2net/index.html"
-Documentation = "https://pinellolab.github.io/cell2net/index.html"
-Repository = "https://github.com/pinellolab/cell2net"
-Issues = "https://github.com/pinellolab/cell2net/issues"
+urls.Documentation = "https://cell2net.readthedocs.io/"
+urls.Homepage = "https://github.com/lzj1769/cell2net"
+urls.Source = "https://github.com/lzj1769/cell2net"
 
 [tool.hatch.envs.default]
 installer = "uv"
 features = [ "dev" ]
 
 [tool.hatch.envs.docs]
-extra-features = [ "doc" ]
-scripts.build = "sphinx-build -M html docs docs/_build {args}"
+features = [ "doc" ]
+scripts.build = "sphinx-build -M html docs docs/_build -W {args}"
 scripts.open = "python -m webbrowser -t docs/_build/html/index.html"
 scripts.clean = "git clean -fdX -- {args:docs}"
 
+# Test the lowest and highest supported Python versions with normal deps
+[[tool.hatch.envs.hatch-test.matrix]]
+deps = [ "stable" ]
+python = [ "3.10", "3.13" ]
+
+# Test the newest supported Python version also with pre-release deps
+[[tool.hatch.envs.hatch-test.matrix]]
+deps = [ "pre" ]
+python = [ "3.13" ]
+
 [tool.hatch.envs.hatch-test]
-features = [ "test" ]
+features = [ "dev", "test" ]
+
+[tool.hatch.envs.hatch-test.overrides]
+# If the matrix variable `deps` is set to "pre",
+# set the environment variable `UV_PRERELEASE` to "allow".
+matrix.deps.env-vars = [
+  { key = "UV_PRERELEASE", value = "allow", if = [ "pre" ] },
+]
 
 [tool.ruff]
 line-length = 120
@@ -148,6 +136,7 @@ addopts = [
 
 [tool.coverage.run]
 source = [ "cell2net" ]
+patch = [ "subprocess" ]
 omit = [
   "**/test_*.py",
 ]
